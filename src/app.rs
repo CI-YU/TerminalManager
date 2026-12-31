@@ -101,6 +101,17 @@ pub fn run() {
     });
 }
 
+/// 提示文字中的快速鍵，依平台顯示 Cmd 或 Ctrl。
+macro_rules! tip {
+    ($label:literal, $key:literal) => {
+        if cfg!(target_os = "macos") {
+            concat!($label, "（Cmd+", $key, "）")
+        } else {
+            concat!($label, "（Ctrl+", $key, "）")
+        }
+    };
+}
+
 fn bind_keys(cx: &mut App) {
     const APP: Option<&str> = Some("Workspace");
     const TERMINAL: Option<&str> = Some("Terminal");
@@ -122,6 +133,14 @@ fn bind_keys(cx: &mut App) {
     ]);
     #[cfg(target_os = "macos")]
     cx.bind_keys([
+        KeyBinding::new("cmd-t", NewTab, APP),
+        KeyBinding::new("cmd-w", CloseTab, APP),
+        KeyBinding::new("cmd-f", Find, APP),
+        KeyBinding::new("cmd-=", ZoomIn, APP),
+        KeyBinding::new("cmd-+", ZoomIn, APP),
+        KeyBinding::new("cmd-shift-=", ZoomIn, APP),
+        KeyBinding::new("cmd--", ZoomOut, APP),
+        KeyBinding::new("cmd-0", ZoomReset, APP),
         KeyBinding::new("cmd-c", Copy, TERMINAL),
         KeyBinding::new("cmd-v", Paste, TERMINAL),
         KeyBinding::new("cmd-,", OpenSettings, APP),
@@ -721,7 +740,7 @@ impl Workspace {
                         ),
                     )
                     .child(
-                        icon_button("settings", IconName::Settings, "設定（Ctrl+,）")
+                        icon_button("settings", IconName::Settings, tip!("設定", ","))
                             .label("設定")
                             .on_click(cx.listener(|w, _, window, cx| w.open_settings(window, cx))),
                     ),
@@ -901,7 +920,7 @@ impl Workspace {
                     .children(tabs),
             )
             .child(div().px_1().child(
-                icon_button("new-tab", IconName::Plus, "新增本機分頁（Ctrl+T）")
+                icon_button("new-tab", IconName::Plus, tip!("新增本機分頁", "T"))
                     .on_click(cx.listener(|w, _, window, cx| w.open_local(None, None, window, cx))),
             ))
             .child(
@@ -962,7 +981,7 @@ impl Workspace {
                 div()
                     .when(!active, |s| s.invisible().group_hover("tab", |s| s.visible()))
                     .child(
-                        icon_button(("close-tab", id as usize), IconName::X, "關閉（Ctrl+W）")
+                        icon_button(("close-tab", id as usize), IconName::X, tip!("關閉", "W"))
                             .xsmall()
                             .on_click(cx.listener(move |w, _, window, cx| {
                                 cx.stop_propagation();

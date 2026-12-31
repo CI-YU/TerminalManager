@@ -40,6 +40,10 @@ printf 'wait 1000\nscreenshot /tmp/main.png\nquit\n' \
 cargo test --test ssh -- --ignored --nocapture serve_for_manual_check
 ```
 
+## macOS 快速鍵
+
+[prd.md](prd.md) 的快速鍵在 macOS 也能用，另外可以改按 `Cmd`：`Cmd+T` 新增分頁、`Cmd+W` 關閉分頁、`Cmd+F` 搜尋、`Cmd+C`／`Cmd+V` 複製與貼上、`Cmd` 加 `+`／`-`／`0` 縮放文字、`Cmd+,` 設定、`Cmd+Q` 結束。
+
 ## 資料位置
 
 | 平台 | 資料夾 |
