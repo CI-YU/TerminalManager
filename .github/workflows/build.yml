@@ -1,0 +1,90 @@
+name: 測試與打包
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update && rustup default stable
+      # tests/ssh.rs 需要 /bin/bash，只在 macOS 執行。
+      - run: cargo test --locked --lib
+      - run: cargo build --locked --release
+      - name: 打包
+        run: |
+          mkdir -p "dist/Terminal Manager"
+          cp target/release/terminal-manager.exe LICENSE assets/fonts/LICENSE-SymbolsNerdFont.txt "dist/Terminal Manager/"
+          cp vendor/alacritty_terminal/LICENSE-APACHE "dist/Terminal Manager/LICENSE-alacritty_terminal.txt"
+          cd dist && 7z a -tzip TerminalManager-windows-x64.zip "Terminal Manager"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - name: 打包
+        run: |
+          scripts/bundle-macos.sh
+          mkdir -p "dist/Terminal Manager"
+          mv "target/release/Terminal Manager.app" LICENSE assets/fonts/LICENSE-SymbolsNerdFont.txt "dist/Terminal Manager/"
+          cp vendor/alacritty_terminal/LICENSE-APACHE "dist/Terminal Manager/LICENSE-alacritty_terminal.txt"
+          cd dist && ditto -c -k --keepParent "Terminal Manager" TerminalManager-macos-arm64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 標籤必須與 Cargo.toml 的版本相同
+        run: test "$TAG" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: 發佈
+        run: |
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          ## 下載
+
+          - **Windows 11（x64）**：`TerminalManager-windows-x64.zip`，解壓縮後執行 `terminal-manager.exe`
+          - **macOS（Apple 晶片）**：`TerminalManager-macos-arm64.zip`，解壓縮後把 `Terminal Manager.app` 拖到「應用程式」
+
+          ## 第一次開啟
+
+          執行檔沒有付費憑證的簽章，系統會先警告：
+
+          - Windows：按「其他資訊」→「仍要執行」
+          - macOS：先開啟一次，再到「系統設定」→「隱私權與安全性」按「強制打開」
+          NOTES
+          gh release create "$TAG" dist/* --verify-tag --title "Terminal Manager $TAG" --notes-file notes.md --generate-notes

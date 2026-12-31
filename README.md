@@ -16,6 +16,17 @@ cargo run              # 開發版
 cargo build --release  # 正式版，輸出在 target/release/
 ```
 
+macOS 的 `.app` 由 `scripts/bundle-macos.sh` 產生，輸出在 `target/release/`。
+
+## 發佈
+
+每次推送到 `main`，GitHub Actions 都會在 Windows 與 macOS 測試並打包，檔案附在該次執行的頁面。發佈新版本：
+
+1. 修改 `Cargo.toml` 的 `version` 並推送到 `main`，等打包成功。
+2. 推送同號的標籤（例如 `v1.0.1`），打包後會自動發佈到 Releases。
+
+執行檔沒有付費憑證的簽章，第一次開啟時系統會警告：Windows 按「其他資訊」→「仍要執行」；macOS 先開啟一次，再到「系統設定」→「隱私權與安全性」按「強制打開」。
+
 ## 測試
 
 ```sh

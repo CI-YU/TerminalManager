@@ -56,6 +56,11 @@ impl LocalBackend {
         let pair = native_pty_system().openpty(pty_size(size)).context("無法建立終端機")?;
 
         let mut command = CommandBuilder::new(&program);
+        // 從 Finder 啟動時 PATH 只有系統資料夾，登入 shell 才會讀到使用者的設定。
+        #[cfg(target_os = "macos")]
+        if program.file_name().is_some_and(|name| ["zsh", "bash", "fish"].iter().any(|s| name == *s)) {
+            command.arg("-l");
+        }
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
         // 從 Finder 啟動時沒有語系，中文會顯示成問號。
